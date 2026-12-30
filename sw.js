@@ -1,13 +1,15 @@
-const version='daimao-v3-889557e85b62d4a5'
+const buildID='eaa94433e17e'
+const version='daimao-v4-'+buildID
 const files=["manifest.webmanifest","icon180.png","icon192.png","icon512.png","index.html"].map(file=>file==='index.html'?'./':file)
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
+    // Never pair a new worker with stale HTML from a CDN during rollout.
+    const page=await fetch('./index.html?v='+buildID,{cache:'no-store'})
+    const html=await page.text()
+    if(!page.ok||!html.includes('data-build="'+buildID+'"'))throw Error('Game version mismatch')
     const cache=await caches.open(version)
-    // Cache the canonical homepage. Safari rejects redirected navigation responses.
-    const page=await fetch('./',{cache:'reload'})
-    if(!page.ok||!(await page.clone().text()).includes('id="points"'))throw Error('Game unavailable')
-    await cache.put('./',new Response(await page.blob(),{headers:{'Content-Type':'text/html; charset=utf-8'}}))
-    await Promise.allSettled(files.slice(0,-1).map(path=>cache.add(path)))
+    await cache.put('./',new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}))
+    await Promise.allSettled(files.filter(path=>path!=='./').map(path=>cache.add(path)))
     await self.skipWaiting()
   })())
 })
@@ -17,6 +19,9 @@ self.addEventListener('activate',event=>{
       if(key.startsWith('daimao-')&&key!==version)await caches.delete(key)
     }
     await self.clients.claim()
+    for(const client of await self.clients.matchAll({type:'window'})){
+      client.postMessage({type:'game-ready',buildID})
+    }
   })())
 })
 self.addEventListener('fetch',event=>{
@@ -25,6 +30,17 @@ self.addEventListener('fetch',event=>{
   const scope=new URL(self.registration.scope).pathname
   if(!url.pathname.startsWith(scope))return
   const relative=url.pathname.slice(scope.length)
+  // The extensionless Pages entry must bypass old cache-first installations.
+  if(relative==='index'&&event.request.mode==='navigate'){
+    event.respondWith((async()=>{
+      try{
+        const response=await fetch(event.request,{cache:'no-store'})
+        if(response.ok)return response
+      }catch{}
+      return (await caches.open(version)).match('./')
+    })())
+    return
+  }
   const path=relative===''||relative==='index.html'?'./':relative
   if(!files.includes(path))return
   event.respondWith(caches.open(version).then(async cache=>(await cache.match(path))||fetch(event.request)))
