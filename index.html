@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="f778b90bdc47">
+<html lang="zh-CN" data-build="58246c609f53">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#122c29">
@@ -390,17 +390,12 @@ if(typeof module!=='undefined')module.exports=Runner
     draw()
     c.restore()
   }
-  const horizon=175, footY=589, catScale=1.95
-  // The painted road widens from (200,175) to both edges at y=265.
-  // Ease the last stretch into the straight, full-width foreground.
-  function laneWidthAt(y){
-    const progress=Math.max(0,Math.min(1,(y-horizon)/(265-horizon)))
-    const join=Math.max(0,(y-241)/24)
-    return (400/3)*(progress+(1-progress)*join*join)
-  }
-  function laneX(lane,y){
-    return 200+lane*laneWidthAt(y)
-  }
+  const roadTop=265, footY=589, catScale=1.95
+  // Three equal, parallel gameplay lanes at every distance. The painted
+  // vanishing point is scenery only; obstacles start on the full-width road.
+  const laneWidth=400/3
+  function laneWidthAt(){return laneWidth}
+  function laneX(lane){return 200+lane*laneWidth}
   function hero(g,reduce){
     const x=laneX(g.x,footY)
     const beat=g.steps%1, right=Math.floor(g.steps)%2===1
@@ -502,8 +497,9 @@ if(typeof module!=='undefined')module.exports=Runner
   // Perspective tied to distance, independent of frame rate.
   function project(z){
     const depth=Math.max(0,1-z/68)/(1+z/20)
-    const y=horizon+(footY-horizon)*depth
-    // Size continues to change after the road has reached the screen edges.
+    const farDepth=Math.max(0,1-Runner.sight/68)/(1+Runner.sight/20)
+    const y=roadTop+(footY-roadTop)*Math.max(0,(depth-farDepth)/(1-farDepth))
+    // Perspective affects only vertical position and object size, never lane width.
     const scale=.18+.82*depth
     return [y,scale]
   }
