@@ -1,4 +1,4 @@
-const buildID='0d2d38f0c8a7'
+const buildID='8a86d6397032'
 const version='daimao-v4-'+buildID
 const files=["manifest.webmanifest","icon180.png","icon192.png","icon512.png","index.html"].map(file=>file==='index.html'?'./':file)
 self.addEventListener('install',event=>{

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="0d2d38f0c8a7">
+<html lang="zh-CN" data-build="8a86d6397032">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#122c29">
@@ -503,7 +503,8 @@ if(typeof module!=='undefined')module.exports=Runner
   function project(z){
     const depth=Math.max(0,1-z/68)/(1+z/20)
     const y=horizon+(footY-horizon)*depth
-    const scale=Math.min(laneWidthAt(y)/(400/3),1/(1+z/36))
+    // Size continues to change after the road has reached the screen edges.
+    const scale=.18+.82*depth
     return [y,scale]
   }
   function laneMarks(m){
@@ -557,12 +558,13 @@ if(typeof module!=='undefined')module.exports=Runner
       }
       const [y,s]=project(z)
       if(r.root){
-        // A single continuous root spans the two lanes opposite the free edge.
-        local(laneX(-r.safe/2,y),y,1,()=>{
-          const w=laneWidthAt(y)
+        // Keep the root recognizable across both lanes at range. It fills
+        // their entire width only when it reaches the player's feet.
+        local(laneX(-r.safe/2,y),y,Math.pow(s,.57),()=>{
+          const w=laneWidthAt(footY)
           c.scale(r.safe,1)
-          oval(0,0,w-5,11*s,'#3e1a10a6')
-          c.drawImage(images.root,-w,-104*s,w*2,122*s)
+          oval(0,0,w-5,11,'#3e1a10a6')
+          c.drawImage(images.root,-w,-104,w*2,122)
         })
         continue
       }
