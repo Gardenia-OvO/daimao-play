@@ -1,4 +1,4 @@
-const version='daimao-v3-08937dee88e1cb45'
+const version='daimao-v3-3f863b857db6f8f6'
 const files=["manifest.webmanifest","icon180.png","icon192.png","icon512.png","index.html"].map(file=>file==='index.html'?'./':file)
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
