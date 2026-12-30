@@ -390,9 +390,17 @@ if(typeof module!=='undefined')module.exports=Runner
     draw()
     c.restore()
   }
-  const laneWidth=132, footY=574, catScale=1.4
+  const footY=589, catScale=1.95
+  // In the 400 × 712 forest painting the road starts at y=175 and
+  // reaches both screen edges at y=265. Divide only the visible dirt.
+  function laneWidthAt(y){
+    return 400/3*Math.min(1,Math.max(0,(y-175)/90))
+  }
+  function laneX(lane,y){
+    return 200+lane*laneWidthAt(y)
+  }
   function hero(g,reduce){
-    const x=200+g.x*laneWidth
+    const x=laneX(g.x,footY)
     const beat=g.steps%1, right=Math.floor(g.steps)%2===1
     const jump=g.action==='up', slide=g.action==='down'
     const air=jump?Math.sin(Math.PI*g.left/.65):0
@@ -400,21 +408,21 @@ if(typeof module!=='undefined')module.exports=Runner
     const lean=(g.lane-g.from)*Math.sin(Math.PI*g.shift/.18)
     const stumble=Math.max(0,(g.guard-.5)/.3)
     const grounded=!g.action&&!stumble
-    const height=air*105+(grounded&&!reduce?lift*5:0)
-    oval(x,footY,39-air*15,8-air*3,'#57251045')
-    oval(x,footY,26-air*13,4-air*2,'#491e1040')
+    const height=air*126+(grounded&&!reduce?lift*6:0)
+    oval(x,footY,51-air*18,10-air*4,'#57251045')
+    oval(x,footY,33-air*17,5-air*2,'#491e1040')
     if(grounded&&!reduce&&beat<.6){
       const side=right?1:-1
       for(let i=0;i<3;i++){
         const age=beat/.6
-        oval(x+side*(9+age*(14+i*6)),footY+age*(6+i*6),3+age*4,2+age,
+        oval(x+side*(12+age*(16+i*7)),footY+age*(8+i*7),4+age*4,3+age,
           'rgba(255,222,153,'+(.65*(1-age))+')')
       }
     }
     local(x,footY-height,catScale,()=>{
       if(g.shield){
         const y=slide?-21:-41
-        oval(0,y,43,slide?30:48,'#83eaff25')
+        oval(0,y,31,slide?30:47,'#83eaff25')
         c.strokeStyle='#cbffffdd'
         c.lineWidth=1.6
         c.stroke()
@@ -491,8 +499,9 @@ if(typeof module!=='undefined')module.exports=Runner
   }
   // Perspective tied to distance, independent of frame rate.
   function project(z){
-    const s=1/(1+z/20)
-    return [176+(footY-176)*s,s]
+    const y=175+(footY-175)*(1-z/64)/(1+z/14)
+    const s=Math.min(laneWidthAt(y)/(400/3),1/(1+z/38))
+    return [y,s]
   }
   function kulu(g,row,reduce){
     const z=Runner.distance(g,row)
@@ -500,14 +509,14 @@ if(typeof module!=='undefined')module.exports=Runner
     const phase=(g.time-row.born)*3.4
     const frame=Math.floor(phase*4)%4
     const bounce=reduce?0:Math.abs(Math.sin(phase*Math.PI*2))*6
-    local(200+row.lane*laneWidth*s,y,s,()=>{
+    local(laneX(row.lane,y),y,s,()=>{
       oval(0,0,56,11,'#441c0a66')
       if(!reduce)for(let k=0;k<6;k++){
         const a=(phase*2+k/6)%1
         oval((k%2?1:-1)*(28+25*a),-5-18*a,6+6*a,4+5*a,'rgba(255,229,153,'+(.65*(1-a))+')')
       }
       c.translate(0,-bounce)
-      pose(images.kulu,frame,150,[386,354,386,347][frame],165)
+      pose(images.kulu,frame,150,[386,354,386,347][frame],183)
     })
   }
   function run(g,reduce){
@@ -516,13 +525,14 @@ if(typeof module!=='undefined')module.exports=Runner
     if(!reduce&&g.guard>.55)c.translate(Math.sin(t*89)*3,0)
     c.drawImage(images.forest,-4,0,408,712)
     c.save()
-    for(let i=0;i<78;i++){
-      const z=(i*1.5-g.m%1.5)
+    for(let i=-3;i<60;i++){
+      const z=i-g.m%1
       const [y,s]=project(z)
-      c.globalAlpha=Math.min(1,(116-z)/72)
+      c.globalAlpha=Math.min(1,(64-z)/30)
       for(const side of [-1,1]){
-        oval(200+side*laneWidth*.5*s,y,2.5*s,7*s,'#fff6bfad')
-        oval(200+side*laneWidth*1.5*s,y,9*s,3*s,'#71412988')
+        const x=laneX(side*.5,y)
+        const length=(project(z-.46)[0]-y)*.5
+        oval(x,y,2.4*s,length,'#fff6bfa6')
       }
     }
     c.restore()
@@ -536,21 +546,22 @@ if(typeof module!=='undefined')module.exports=Runner
       const [y,s]=project(z)
       if(r.root){
         // A single continuous root spans the two lanes opposite the free edge.
-        local(200-r.safe*laneWidth*s/2,y,s,()=>{
+        local(laneX(-r.safe/2,y),y,1,()=>{
+          const w=laneWidthAt(y)
           c.scale(r.safe,1)
-          oval(0,0,laneWidth-5,11,'#3e1a10a6')
-          c.drawImage(images.root,-laneWidth,-82,laneWidth*2,96)
+          oval(0,0,w-5,11*s,'#3e1a10a6')
+          c.drawImage(images.root,-w,-104*s,w*2,122*s)
         })
         continue
       }
       r.blocks.forEach((type,k)=>{
-        if(type)local(200+(k-1)*laneWidth*s,y,s*1.21,()=>{
+        if(type)local(laneX(k-1,y),y,s*1.24,()=>{
           obstacle(type,z,t,g.tutorial)
           if(r.risky&&['vine','log','gap'].includes(type))local(27,-6,1,()=>food('rice'))
         })
       })
-      const x=200+r.safe*laneWidth*s
-      if(r.item)local(x,y-6*s,s*1.88,()=>food(r.item))
+      const x=laneX(r.safe,y)
+      if(r.item)local(x,y-6*s,s*2.3,()=>food(r.item))
       if(g.tutorial)for(let k=0;k<7;k++)glow(x+Math.sin(k+t*5)*18*s,y-(k*7+5)*s,9*s)
     }
     hero(g,reduce)
@@ -558,7 +569,7 @@ if(typeof module!=='undefined')module.exports=Runner
     if(g.chase){
       const approach=Math.min(1,(480-g.chase)/26,g.chase/52)
       const width=300+142*approach
-      const y=715-124*approach+(reduce?0:6*Math.sin(t*9))
+      const y=715-109*approach+(reduce?0:6*Math.sin(t*9))
       const x=200+g.x*85
       const height=width/3
       // Bank behind the runner and beat the wings around the shoulders.
