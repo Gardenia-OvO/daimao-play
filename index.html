@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="eaa94433e17e">
+<html lang="zh-CN" data-build="0d2d38f0c8a7">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#122c29">
@@ -391,10 +391,12 @@ if(typeof module!=='undefined')module.exports=Runner
     c.restore()
   }
   const horizon=175, footY=589, catScale=1.95
-  // All lane centers and boundaries share one vanishing point. Only
-  // the cross-section through the player's feet spans exactly 400 px.
+  // The painted road widens from (200,175) to both edges at y=265.
+  // Ease the last stretch into the straight, full-width foreground.
   function laneWidthAt(y){
-    return (400/3)*(y-horizon)/(footY-horizon)
+    const progress=Math.max(0,Math.min(1,(y-horizon)/(265-horizon)))
+    const join=Math.max(0,(y-241)/24)
+    return (400/3)*(progress+(1-progress)*join*join)
   }
   function laneX(lane,y){
     return 200+lane*laneWidthAt(y)
@@ -499,19 +501,21 @@ if(typeof module!=='undefined')module.exports=Runner
   }
   // Perspective tied to distance, independent of frame rate.
   function project(z){
-    const scale=1/(1+z/23)
-    return [horizon+(footY-horizon)*scale,scale]
+    const depth=Math.max(0,1-z/68)/(1+z/20)
+    const y=horizon+(footY-horizon)*depth
+    const scale=Math.min(laneWidthAt(y)/(400/3),1/(1+z/36))
+    return [y,scale]
   }
   function laneMarks(m){
     c.save()
     c.lineCap='round'
     c.strokeStyle='#fff6bfad'
-    const spacing=1.7
-    for(let i=-4;i<106;i++){
+    const spacing=1.15
+    for(let i=-4;i<59;i++){
       const z=i*spacing-m%spacing
       const [near,s]=project(z)
-      const [far]=project(z+.78)
-      c.globalAlpha=Math.min(1,(180-z)/120)
+      const [far]=project(z+.48)
+      c.globalAlpha=Math.max(0,Math.min(1,(near-204)/163))
       c.lineWidth=3.6*s
       c.beginPath()
       for(const line of [-.5,.5]){
