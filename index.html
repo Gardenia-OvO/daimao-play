@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-build="8a86d6397032">
+<html lang="zh-CN" data-build="f778b90bdc47">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#122c29">
@@ -507,26 +507,6 @@ if(typeof module!=='undefined')module.exports=Runner
     const scale=.18+.82*depth
     return [y,scale]
   }
-  function laneMarks(m){
-    c.save()
-    c.lineCap='round'
-    c.strokeStyle='#fff6bfad'
-    const spacing=1.15
-    for(let i=-4;i<59;i++){
-      const z=i*spacing-m%spacing
-      const [near,s]=project(z)
-      const [far]=project(z+.48)
-      c.globalAlpha=Math.max(0,Math.min(1,(near-204)/163))
-      c.lineWidth=3.6*s
-      c.beginPath()
-      for(const line of [-.5,.5]){
-        c.moveTo(laneX(line,near),near)
-        c.lineTo(laneX(line,far),far)
-      }
-      c.stroke()
-    }
-    c.restore()
-  }
   function kulu(g,row,reduce){
     const z=Runner.distance(g,row)
     const [y,s]=project(z)
@@ -548,7 +528,6 @@ if(typeof module!=='undefined')module.exports=Runner
     c.save()
     if(!reduce&&g.guard>.55)c.translate(Math.sin(t*89)*3,0)
     c.drawImage(images.forest,-4,0,408,712)
-    laneMarks(g.m)
     for(let i=g.rows.length-1;i>=0;i--){
       const r=g.rows[i],z=Runner.distance(g,r)
       if(z>Runner.sight)continue
